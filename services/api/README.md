@@ -69,6 +69,35 @@ single `/webhooks/telegram` route and uses Telegram's secret-token header.
 - Run the Lakebase migration and mount the configured evidence directory on
   durable storage before deployment.
 
+## Public Telegram demo
+
+Deploy `Dockerfile.telegram` from the repository root to a separate service with
+one replica. On Railway set `RAILWAY_DOCKERFILE_PATH=Dockerfile.telegram`,
+generate a public domain and set the healthcheck to `/healthz`.
+`TELEGRAM_BOT_TOKEN` must belong to a dedicated Telegram bot.
+Set `TELEGRAM_WEBHOOK_SECRET` to 24–256 random characters from `A-Z a-z 0-9 _ -`.
+The webhook URL defaults to the Railway public domain with
+`/webhooks/telegram` appended. Set `PASARAI_TELEGRAM_WEBHOOK_URL` to the full
+HTTPS URL to configure another domain.
+
+The service registers only after checking the existing Telegram subscription.
+`GET /healthz` reports `registered` and the public bot username when verified.
+`awaiting_token`, `invalid_configuration`, `registration_failed`, and
+`webhook_conflict` leave the webhook closed. A conflicting webhook stays set.
+
+In a private chat, send `/start`, then try these messages.
+
+- `How is the business today?` returns the synthetic 16 July 2026 summary.
+- `Sold 10 nasi lemak biasa at RM5.00` followed by `Confirm` adds a sample sale.
+- `Simulate 100 at RM5.50` calculates RM228.00 in hypothetical gross profit.
+
+Each private chat has its own sample ledger. Sessions reset after 30 minutes
+of inactivity or a service restart. The server accepts up to 64 concurrent
+sample sessions and 64 updates per session. Set `TELEGRAM_ALLOWED_CHAT_ID` if
+the demo is only for one private chat. The demo supports text and uses the
+existing local interpreter and finance logic. Its state stays in memory and
+does not change the public dashboard or the live merchant ledger.
+
 ## Production composition
 
 ```text

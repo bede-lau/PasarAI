@@ -148,6 +148,8 @@ PASARAI_SYNTHETIC_PREVIEW=0 PASARAI_PUBLIC_DEMO=1 pnpm --filter @pasarai/web sta
 
 The API fails closed until merchant, database, and bearer configuration are present.
 
+For the standalone interview bot, see the [public Telegram demo setup](services/api/README.md#public-telegram-demo). It runs in a separate Railway service with isolated sample data.
+
 1. Copy `.env.example` to `services/api/.env`.
 2. Copy `apps/web/.env.example` to `apps/web/.env.local`.
 3. Set at least `PASARAI_MERCHANT_ID`, `LAKEBASE_DATABASE_URL`, and `PASARAI_API_BEARER_TOKEN` for the API.

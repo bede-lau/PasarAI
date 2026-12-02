@@ -1,0 +1,21 @@
+FROM node:24-bookworm-slim
+
+WORKDIR /app
+RUN npm install --global pnpm@10.29.3
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY services/api/package.json services/api/package.json
+COPY packages/analytics/package.json packages/analytics/package.json
+COPY packages/contracts/package.json packages/contracts/package.json
+COPY packages/finance/package.json packages/finance/package.json
+RUN pnpm install --frozen-lockfile --prod --filter @pasarai/api...
+
+COPY services/api/src services/api/src
+COPY packages/analytics/src packages/analytics/src
+COPY packages/contracts/src packages/contracts/src
+COPY packages/finance/src packages/finance/src
+COPY fixtures/demo/current-snapshot.json fixtures/demo/current-snapshot.json
+
+ENV NODE_ENV=production
+USER node
+CMD ["node", "services/api/src/telegram-demo-server.js"]

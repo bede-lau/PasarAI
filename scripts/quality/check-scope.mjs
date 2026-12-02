@@ -22,6 +22,8 @@ const allowedRootFiles = new Set([
   ".npmrc",
   "DESIGN.md",
   "Dockerfile",
+  "Dockerfile.telegram",
+  "Dockerfile.telegram.dockerignore",
   "PRODUCT.md",
   "README.md",
   "package.json",

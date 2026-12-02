@@ -61,33 +61,51 @@ export function createTelegramBotClient({
     throw new Error("timeoutMs must be a positive integer");
   }
 
+  async function call(method, body) {
+    const response = await fetchImpl(
+      `${apiBaseUrl}/bot${botToken}/${method}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    );
+    return responseJson(response, `Telegram ${method}`);
+  }
+
   return {
+    async getMe() {
+      return call("getMe", {});
+    },
+
+    async getWebhookInfo() {
+      return call("getWebhookInfo", {});
+    },
+
+    async setWebhook({ url, secretToken }) {
+      return call("setWebhook", {
+        url,
+        secret_token: secretToken,
+        allowed_updates: ["message"],
+        max_connections: 4,
+        drop_pending_updates: false,
+      });
+    },
+
     async sendMessage({ chatId, text, replyToMessageId }) {
       if (chatId === undefined || chatId === null) {
         throw new Error("chatId is required");
       }
       if (!text?.trim()) throw new Error("text is required");
 
-      const response = await fetchImpl(
-        `${apiBaseUrl}/bot${botToken}/sendMessage`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text,
-            ...(replyToMessageId === undefined
-              ? {}
-              : {
-                  reply_parameters: {
-                    message_id: replyToMessageId,
-                  },
-              }),
-          }),
-          signal: AbortSignal.timeout(timeoutMs),
-        },
-      );
-      return responseJson(response, "Telegram sendMessage");
+      return call("sendMessage", {
+        chat_id: chatId,
+        text,
+        ...(replyToMessageId === undefined
+          ? {}
+          : { reply_parameters: { message_id: replyToMessageId } }),
+      });
     },
 
     async downloadFile(fileId) {
