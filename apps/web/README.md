@@ -17,6 +17,11 @@ Development uses the visibly marked synthetic preview unless
 `PASARAI_SYNTHETIC_PREVIEW=0`. Production builds reject synthetic preview mode.
 Synthetic preview remains directly accessible without a merchant session.
 
+For a public production deployment, the root Dockerfile sets
+`PASARAI_PUBLIC_DEMO=1`. The demo reads the bundled snapshot, exposes the
+sample receipt editor and price simulator, and blocks all live API routes.
+Use the live configuration below for a merchant workspace.
+
 ## Required live configuration
 
 - `PASARAI_API_BASE_URL`

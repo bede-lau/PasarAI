@@ -5,6 +5,7 @@ import { loadDashboardState } from "@/lib/dashboard-data";
 import { initialAnalyticsState } from "@/lib/analytics-data";
 import { syntheticPreviewEnabled } from "@/lib/merchant";
 import { authenticatedMerchant } from "@/lib/merchant-auth-page";
+import { publicDemoEnabled } from "@/lib/public-demo";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,7 @@ export default async function Home({ searchParams }: PageProps) {
       initialData={state.data}
       initialAnalytics={analytics}
       locale={locale}
+      publicDemo={publicDemoEnabled()}
     />
   );
 }

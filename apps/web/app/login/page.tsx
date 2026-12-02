@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { BrandMark } from "@/components/brand-mark";
 import { authenticatedMerchant } from "@/lib/merchant-auth-page";
+import { publicDemoEnabled } from "@/lib/public-demo";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ type LoginPageProps = {
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  if (publicDemoEnabled()) redirect("/");
+
   const params = await searchParams;
   const next = safeInternalPath(params.next);
   if (await authenticatedMerchant()) redirect(next);

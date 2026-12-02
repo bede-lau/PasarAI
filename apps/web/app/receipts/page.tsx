@@ -11,6 +11,7 @@ import {
   syntheticPreviewEnabled
 } from "@/lib/merchant";
 import { authenticatedMerchant } from "@/lib/merchant-auth-page";
+import { publicDemoEnabled } from "@/lib/public-demo";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -65,11 +66,13 @@ export default async function ReceiptsPage({
             ?? undefined,
           dateRange
         );
-  const componentCatalog = await loadComponentCatalog(
-    merchant,
-    summaryDate,
-    dashboardState
-  );
+  const publicDemo = publicDemoEnabled();
+  const componentCatalog = publicDemo
+    ? {
+        catalog: { merchant_id: merchant.id, components: [] },
+        unavailable: false
+      }
+    : await loadComponentCatalog(merchant, summaryDate, dashboardState);
 
   return (
     <ReceiptReviewScreen
@@ -79,6 +82,7 @@ export default async function ReceiptsPage({
       summaryDate={summaryDate}
       dateRange={dateRange}
       initialReceipt={initialReceipt}
+      publicDemo={publicDemo}
       componentCatalog={componentCatalog.catalog}
       componentCatalogUnavailable={componentCatalog.unavailable}
     />

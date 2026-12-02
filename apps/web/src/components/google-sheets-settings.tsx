@@ -35,6 +35,7 @@ type GoogleSheetsSettingsProps = {
   dateRange: DashboardDateRange;
   notice?: GoogleSheetsNotice;
   initialStatus?: GoogleSheetsStatus;
+  publicDemo?: boolean;
   fetcher?: typeof fetch;
   navigate?: (url: string) => void;
 };
@@ -96,6 +97,7 @@ export function GoogleSheetsSettings({
   dateRange,
   notice = null,
   initialStatus,
+  publicDemo = false,
   fetcher = fetch,
   navigate = (url) => window.location.assign(url)
 }: GoogleSheetsSettingsProps) {
@@ -152,7 +154,7 @@ export function GoogleSheetsSettings({
   }
 
   useEffect(() => {
-    if (!initialStatus) void loadStatus(false);
+    if (!publicDemo && !initialStatus) void loadStatus(false);
   }, []);
 
   async function connect() {
@@ -312,7 +314,9 @@ export function GoogleSheetsSettings({
 
   const statusUnavailable = statusLoadFailed && !status;
   const statusLabel =
-    statusUnavailable
+    publicDemo
+      ? text.demoStatus
+      : statusUnavailable
       ? text.unavailable
       : status?.state === "connected"
       ? text.connected
@@ -322,7 +326,9 @@ export function GoogleSheetsSettings({
           ? text.notConnected
           : text.loading;
   const statusHelp =
-    statusUnavailable
+    publicDemo
+      ? text.demoHelp
+      : statusUnavailable
       ? text.unavailableHelp
       : status?.state === "connected"
       ? text.connectedHelp
@@ -343,6 +349,7 @@ export function GoogleSheetsSettings({
         summaryDate={summaryDate}
         dateRange={dateRange}
         showDateNavigation={false}
+        publicDemo={publicDemo}
         onLocaleChange={setActiveLocale}
       />
       <main className="integrations-main">
@@ -377,7 +384,7 @@ export function GoogleSheetsSettings({
               <h2 id="google-sheets-heading">{text.integrationName}</h2>
               <p>{text.integrationDescription}</p>
             </div>
-            <button
+            {!publicDemo ? <button
               className="integration-icon-button"
               type="button"
               title={text.refresh}
@@ -389,7 +396,7 @@ export function GoogleSheetsSettings({
                 aria-hidden="true"
                 className={action === "refresh" ? "is-spinning" : undefined}
               />
-            </button>
+            </button> : null}
           </div>
 
           <div className="integration-status">
@@ -397,11 +404,14 @@ export function GoogleSheetsSettings({
               className={[
                 "integration-state",
                 `integration-state--${
-                  statusUnavailable ? "error" : status?.state ?? "loading"
+                  publicDemo ? "not_connected"
+                    : statusUnavailable ? "error" : status?.state ?? "loading"
                 }`
               ].join(" ")}
             >
-              {statusUnavailable ? (
+              {publicDemo ? (
+                <Link2 aria-hidden="true" />
+              ) : statusUnavailable ? (
                 <AlertTriangle aria-hidden="true" />
               ) : status?.state === "connected" ? (
                 <CheckCircle2 aria-hidden="true" />
@@ -580,7 +590,7 @@ export function GoogleSheetsSettings({
                 {text.disconnect}
               </button>
             </div>
-          ) : (
+          ) : publicDemo ? null : (
             <div className="integration-connect">
               <label htmlFor="google-sheets-spreadsheet-id">
                 {text.spreadsheetId}

@@ -8,6 +8,8 @@ import {
 import type { Locale } from "@/lib/dashboard-types";
 import type { GoogleSheetsNotice } from "@/lib/google-sheets";
 import { authenticatedMerchant } from "@/lib/merchant-auth-page";
+import { demoMerchant } from "@/lib/merchant";
+import { publicDemoEnabled } from "@/lib/public-demo";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,8 @@ export default async function IntegrationsPage({
   searchParams
 }: IntegrationsPageProps) {
   const params = await searchParams;
-  const merchant = await authenticatedMerchant();
+  const publicDemo = publicDemoEnabled();
+  const merchant = publicDemo ? demoMerchant : await authenticatedMerchant();
   if (!merchant) {
     const nextParams = new URLSearchParams();
     if (params.lang) nextParams.set("lang", params.lang);
@@ -60,7 +63,8 @@ export default async function IntegrationsPage({
       merchant={merchant}
       summaryDate={summaryDate}
       dateRange={dateRange}
-      notice={parseNotice(params.google_sheets)}
+      notice={publicDemo ? null : parseNotice(params.google_sheets)}
+      publicDemo={publicDemo}
     />
   );
 }

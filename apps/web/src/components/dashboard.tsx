@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ExternalLink, Plus, X } from "lucide-react";
-import type {
-  PriceSimulationRequest,
-  PriceSimulationResponse
+import {
+  validateContract,
+  type PriceSimulationRequest,
+  type PriceSimulationResponse
 } from "@pasarai/contracts/v1";
+import { calculatePriceSimulation } from "@pasarai/finance";
 
 import {
   AnalyticsViewTabs,
@@ -37,6 +39,7 @@ type DashboardProps = {
   initialData: DashboardData;
   initialAnalytics?: DashboardAnalyticsState;
   locale: Locale;
+  publicDemo?: boolean;
   simulatePrice?: (
     request: PriceSimulationRequest
   ) => Promise<PriceSimulationResponse>;
@@ -74,6 +77,7 @@ export function Dashboard({
     activity: { status: "idle" }
   },
   locale,
+  publicDemo = false,
   simulatePrice = postPriceSimulation
 }: DashboardProps) {
   const [activeLocale, setActiveLocale] = useState(locale);
@@ -105,8 +109,8 @@ export function Dashboard({
     date: summary.date,
     entry: "cash"
   });
-  const [proposedPrice, setProposedPrice] = useState("0.00");
-  const [expectedQuantity, setExpectedQuantity] = useState("0");
+  const [proposedPrice, setProposedPrice] = useState(publicDemo ? "5.50" : "0.00");
+  const [expectedQuantity, setExpectedQuantity] = useState(publicDemo ? "100" : "0");
   const [simulation, setSimulation] = useState<SimulationState>({
     status: "idle"
   });
@@ -262,13 +266,30 @@ export function Dashboard({
 
     setSimulation({ status: "loading" });
     try {
-      const result = await simulatePrice({
+      const request = {
         merchant_id: activeData.merchant.id,
         product_id: activeData.merchant.productId,
         quantity: expectedQuantity,
         proposed_unit_price_rm: proposedPrice,
         as_of: summary.date
-      });
+      };
+      let result: PriceSimulationResponse;
+      if (publicDemo) {
+        if (
+          "unavailableReason" in costStack ||
+          validateContract("price-simulation.request", request).length
+        ) {
+          throw new Error(text.demoSimulationInput);
+        }
+        result = calculatePriceSimulation({
+          quantity: request.quantity,
+          proposedUnitPriceRm: request.proposed_unit_price_rm,
+          unitCogsRm: costStack.currentUnitCogsRm,
+          comparisonGrossProfitRm: summary.gross_profit_rm
+        });
+      } else {
+        result = await simulatePrice(request);
+      }
       setSimulation({ status: "success", result });
     } catch (error) {
       setSimulation({
@@ -283,8 +304,8 @@ export function Dashboard({
     setActiveProductId(productId);
     setActiveView("today");
     setEvidenceSelection(null);
-    setProposedPrice("0.00");
-    setExpectedQuantity("0");
+    setProposedPrice(publicDemo ? "5.50" : "0.00");
+    setExpectedQuantity(publicDemo ? "100" : "0");
     setSimulation({ status: "idle" });
   }
 
@@ -320,6 +341,7 @@ export function Dashboard({
         merchant={activeData.merchant}
         summaryDate={summary.date}
         dateRange={initialData.dateRange}
+        publicDemo={publicDemo}
         onLocaleChange={setActiveLocale}
       />
       <main className="dashboard-main">
@@ -467,7 +489,7 @@ export function Dashboard({
                 <h2 id="cost-heading">{text.costPerPack}</h2>
               </div>
               <div className="cost-heading-actions">
-                {isDemoProduct ? null : (
+                {isDemoProduct || publicDemo ? null : (
                   <a
                     className="add-purchase-link"
                     href={`/receipts?${purchaseParams.toString()}`}
@@ -658,8 +680,7 @@ export function Dashboard({
                     </strong>
                     {simulation.result.incremental_gross_profit_vs_today_rm ? (
                       <small>
-                        +
-                        {formatMyr(
+                        {formatSignedMyr(
                           simulation.result
                             .incremental_gross_profit_vs_today_rm
                         )}{" "}

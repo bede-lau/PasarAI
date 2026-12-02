@@ -84,7 +84,7 @@ The three forecast models are `weekday_seasonal_naive`, `robust_same_weekday_med
 
 Recorded walkthrough: [PasarAI demo video](https://www.loom.com/share/70c7234b4b104fed9018b8f2cce67773).
 
-The synthetic web preview runs with no provider key, no Lakebase, and no live API. It is marked on screen. Production builds reject `PASARAI_SYNTHETIC_PREVIEW=1`. The preview reads `fixtures/demo/current-snapshot.json` (reporting date 16 July 2026, merchant Kedai Kak Lina Nasi Lemak, SS2 Petaling Jaya). That file is a demo snapshot. `expected_metrics.json` in the handoff seed is a different calculation and does not match this still.
+The public demo uses only synthetic data and needs no provider keys, Lakebase, or live API. It includes the dashboard, trends, activity, price scenarios, and a sample receipt you can edit in the browser. Real uploads, ledger writes, and Google Sheets connections are disabled. The demo reads `fixtures/demo/current-snapshot.json` (reporting date 16 July 2026, merchant Kedai Kak Lina Nasi Lemak, SS2 Petaling Jaya). `expected_metrics.json` in the handoff seed uses a different dataset.
 
 <table>
   <tr>
@@ -132,6 +132,17 @@ pnpm --filter @pasarai/web dev
 Open `http://localhost:3000`. `apps/web/.env.example` sets `PASARAI_SYNTHETIC_PREVIEW=1`. The preview is labeled, and a production build rejects that flag.
 
 On PowerShell, copy the env file with `Copy-Item apps/web/.env.example apps/web/.env.local`.
+
+### Public demo deployment
+
+Deploy the repository root as one Railway service. The included `Dockerfile` sets `PASARAI_PUBLIC_DEMO=1` at runtime and serves the production Next.js build on the injected `PORT`. The service uses no credentials, database, or persistent volume. Set the Railway healthcheck path to `/`.
+
+To run the same mode with a local production build, leave development preview unset or set it to `0`:
+
+```bash
+PASARAI_SYNTHETIC_PREVIEW=0 pnpm build:web
+PASARAI_SYNTHETIC_PREVIEW=0 PASARAI_PUBLIC_DEMO=1 pnpm --filter @pasarai/web start
+```
 
 ### Full stack
 

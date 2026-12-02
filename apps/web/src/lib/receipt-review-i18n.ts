@@ -4,6 +4,7 @@ const receiptMessages = {
   en: {
     eyebrow: "PasarAI - DAILY UPDATE",
     title: "Receipt review",
+    demoHint: "Practice reviewing the sample receipt. Changes reset when you leave this page.",
     upload: "Upload receipt photo",
     pending: "Needs confirmation",
     ready: "Ready to confirm",
@@ -84,6 +85,7 @@ const receiptMessages = {
   ms: {
     eyebrow: "PasarAI - KEMAS KINI HARIAN",
     title: "Semakan resit",
+    demoHint: "Cuba semak resit contoh. Perubahan ditetapkan semula apabila anda meninggalkan halaman ini.",
     upload: "Muat naik foto resit",
     pending: "Perlu pengesahan",
     ready: "Sedia untuk disahkan",
@@ -163,6 +165,7 @@ const receiptMessages = {
     sourceAlt: (title: string) => `Bukti asal untuk ${title}`
   },
   zh: {
+    demoHint: "试着审核这张示例收据。离开此页面后，修改会重置。",
     eyebrow: "PasarAI - 每日更新",
     title: "收据审核",
     upload: "上传收据照片",

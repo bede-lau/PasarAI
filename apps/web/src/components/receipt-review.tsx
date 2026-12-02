@@ -20,7 +20,8 @@ type LineField =
 type ReceiptReviewProps = {
   locale: Locale;
   receipt?: ReceiptReviewRecord;
-  onUpload: (file: File) => void;
+  onUpload?: (file: File) => void;
+  publicDemo?: boolean;
   onReceiptFieldChange?: (field: ReceiptField, value: string) => void;
   onLineFieldChange?: (
     lineIndex: number,
@@ -66,6 +67,7 @@ export function ReceiptReview({
   locale,
   receipt,
   onUpload,
+  publicDemo = false,
   onReceiptFieldChange,
   onLineFieldChange,
   onClarificationSelect,
@@ -93,7 +95,7 @@ export function ReceiptReview({
 
   function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (file) onUpload(file);
+    if (file) onUpload?.(file);
   }
 
   function lineInput(
@@ -126,8 +128,9 @@ export function ReceiptReview({
       <header className="receipt-review-header">
         <p className="eyebrow">{text.eyebrow}</p>
         <h1>{text.title}</h1>
+        {publicDemo ? <p>{text.demoHint}</p> : null}
       </header>
-      <label className="upload-dropzone">
+      {onUpload ? <label className="upload-dropzone">
         <span className="upload-mark" aria-hidden="true">
           +
         </span>
@@ -142,7 +145,7 @@ export function ReceiptReview({
           disabled={isProcessing}
           onChange={handleUpload}
         />
-      </label>
+      </label> : null}
 
       {isProcessing ? (
         <div className="receipt-processing" role="status" aria-live="polite">

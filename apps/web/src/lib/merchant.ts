@@ -1,3 +1,5 @@
+import { publicDemoEnabled } from "@/lib/public-demo";
+
 export type MerchantContext = {
   id: string;
   name: string;
@@ -15,6 +17,8 @@ export const demoMerchant: MerchantContext = {
 };
 
 export function getDeploymentMerchant(): MerchantContext | null {
+  if (publicDemoEnabled()) return null;
+
   const merchant = {
     id: process.env.PASARAI_MERCHANT_ID,
     name: process.env.PASARAI_MERCHANT_NAME,
@@ -30,7 +34,8 @@ export function getDeploymentMerchant(): MerchantContext | null {
 
 export function syntheticPreviewEnabled() {
   return (
-    process.env.NODE_ENV !== "production" &&
-    process.env.PASARAI_SYNTHETIC_PREVIEW !== "0"
+    publicDemoEnabled() ||
+    (process.env.NODE_ENV !== "production" &&
+      process.env.PASARAI_SYNTHETIC_PREVIEW !== "0")
   );
 }

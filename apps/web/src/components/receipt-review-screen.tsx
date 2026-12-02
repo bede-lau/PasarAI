@@ -56,6 +56,7 @@ type ReceiptReviewScreenProps = {
   componentCatalog: ComponentCatalogResponse;
   componentCatalogUnavailable?: boolean;
   initialReceipt?: ReceiptReviewRecord;
+  publicDemo?: boolean;
   extractReceipt?: (input: {
     file: File;
     merchantId: string;
@@ -450,13 +451,16 @@ export function ReceiptReviewScreen({
   componentCatalog,
   componentCatalogUnavailable = false,
   initialReceipt,
+  publicDemo = false,
   extractReceipt = postReceiptUpload,
   confirmReceipt = postReceiptConfirmation,
   loadReceiptHistory = getReceiptReviews,
   saveReceiptHistory = postReceiptReview
 }: ReceiptReviewScreenProps) {
   const [activeLocale, setActiveLocale] = useState(locale);
-  const [activeEntry, setActiveEntry] = useState(initialEntry);
+  const [activeEntry, setActiveEntry] = useState(
+    publicDemo ? "receipt" : initialEntry
+  );
   const [receipt, setReceipt] = useState(initialReceipt);
   const [savedReceipts, setSavedReceipts] = useState<ReceiptReviewRecord[]>([]);
   const [storageReady, setStorageReady] = useState(false);
@@ -494,6 +498,7 @@ export function ReceiptReviewScreen({
   );
 
   useEffect(() => {
+    if (publicDemo) return;
     let cancelled = false;
     const stored = loadCachedReceiptReviews(
       window.localStorage,
@@ -534,7 +539,7 @@ export function ReceiptReviewScreen({
     return () => {
       cancelled = true;
     };
-  }, [initialReceipt, loadReceiptHistory, merchant.id]);
+  }, [initialReceipt, loadReceiptHistory, merchant.id, publicDemo]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -685,6 +690,10 @@ export function ReceiptReviewScreen({
       confirmed: false,
       extraction: update(receipt.extraction)
     };
+    if (publicDemo) {
+      setReceipt(nextReceipt);
+      return;
+    }
     const pending = pendingReceipt(nextReceipt);
     replaceSavedReceipt(pending);
     void persistReceipt(pending);
@@ -1030,10 +1039,11 @@ export function ReceiptReviewScreen({
         merchant={merchant}
         summaryDate={summaryDate}
         dateRange={dateRange}
+        publicDemo={publicDemo}
         onLocaleChange={setActiveLocale}
       />
       <div className="receipt-page">
-        <div
+        {publicDemo ? null : <div
           className="purchase-intake-tabs"
           role="tablist"
           aria-label={cashText.workspaceLabel}
@@ -1062,17 +1072,18 @@ export function ReceiptReviewScreen({
           >
             {cashText.cashTab}
           </button>
-        </div>
+        </div>}
         <section
           id="purchase-panel-receipt"
-          role="tabpanel"
-          aria-labelledby="purchase-tab-receipt"
+          role={publicDemo ? undefined : "tabpanel"}
+          aria-labelledby={publicDemo ? undefined : "purchase-tab-receipt"}
           hidden={activeEntry !== "receipt"}
         >
           <ReceiptReview
             locale={activeLocale}
             receipt={receipt}
-            onUpload={handleUpload}
+            onUpload={publicDemo ? undefined : handleUpload}
+            publicDemo={publicDemo}
             isProcessing={isExtracting}
             savedReceipts={savedReceipts}
             onReceiptSelect={handleReceiptSelect}
@@ -1080,7 +1091,7 @@ export function ReceiptReviewScreen({
             onReceiptFieldChange={handleReceiptFieldChange}
             onLineFieldChange={handleLineFieldChange}
             onClarificationSelect={handleClarificationSelect}
-            onConfirm={handleConfirm}
+            onConfirm={publicDemo ? undefined : handleConfirm}
             canConfirm={canConfirm}
             blockers={blockers}
             manualCorrectionFields={manualCorrectionFields}
@@ -1098,7 +1109,7 @@ export function ReceiptReviewScreen({
             </p>
           ) : null}
         </section>
-        <section
+        {publicDemo ? null : <section
           id="purchase-panel-cash"
           role="tabpanel"
           aria-labelledby="purchase-tab-cash"
@@ -1111,7 +1122,7 @@ export function ReceiptReviewScreen({
             catalog={componentCatalog}
             catalogUnavailable={componentCatalogUnavailable}
           />
-        </section>
+        </section>}
       </div>
     </div>
   );

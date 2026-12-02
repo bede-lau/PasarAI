@@ -15,11 +15,13 @@ const excludedTopLevel = new Set([
   "skills",
 ]);
 const allowedRootFiles = new Set([
+  ".dockerignore",
   ".env.example",
   ".gitattributes",
   ".gitignore",
   ".npmrc",
   "DESIGN.md",
+  "Dockerfile",
   "PRODUCT.md",
   "README.md",
   "package.json",
