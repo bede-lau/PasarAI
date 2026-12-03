@@ -341,7 +341,6 @@ export function Dashboard({
         merchant={activeData.merchant}
         summaryDate={summary.date}
         dateRange={initialData.dateRange}
-        publicDemo={publicDemo}
         onLocaleChange={setActiveLocale}
       />
       <main className="dashboard-main">

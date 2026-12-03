@@ -5,7 +5,7 @@ import { publicDemoEnabled } from "@/lib/public-demo";
 export function proxy() {
   if (publicDemoEnabled()) {
     return NextResponse.json(
-      { error: "Live merchant APIs are disabled in the public demo." },
+      { error: "Merchant API access is unavailable in this workspace." },
       { status: 403 }
     );
   }

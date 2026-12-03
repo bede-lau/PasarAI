@@ -179,7 +179,7 @@ describe("merchant dashboard", () => {
     expect(screen.getByText("RM4.30")).toBeInTheDocument();
     expect(screen.getByText("RM4.50")).toBeInTheDocument();
     expect(
-      screen.getByText("Placeholder metrics for demonstration only")
+      screen.getByText("Illustrative metrics")
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Add purchase" })
