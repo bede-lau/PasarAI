@@ -40,6 +40,8 @@ const secretPatterns = [
 ];
 const urlPattern = /\b(?:https?|postgres(?:ql)?):\/\/[^\s"'`<>]+/g;
 const allowedUrls = [
+  /^https:\/\/api\.openai\.com(?:\/v1\/(?:audio\/transcriptions|chat\/completions))?$/,
+  /^https:\/\/t\.me\/PasarAIbot$/,
   /^http:\/\/pasarai\.test(?:\/|$)/,
   /^https:\/\/api\.elevenlabs\.io\/v1\/speech-to-text$/,
   /^https:\/\/api\.telegram\.org(?:\/|$)/,

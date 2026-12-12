@@ -69,7 +69,7 @@ single `/webhooks/telegram` route and uses Telegram's secret-token header.
 - Run the Lakebase migration and mount the configured evidence directory on
   durable storage before deployment.
 
-## Public Telegram demo
+## Private Telegram voice ledger
 
 Deploy `Dockerfile.telegram` from the repository root to a separate service with
 one replica. On Railway set `RAILWAY_DOCKERFILE_PATH=Dockerfile.telegram`,
@@ -85,18 +85,35 @@ The service registers only after checking the existing Telegram subscription.
 `awaiting_token`, `invalid_configuration`, `registration_failed`, and
 `webhook_conflict` leave the webhook closed. A conflicting webhook stays set.
 
-In a private chat, send `/start`, then try these messages.
+Set `OPENAI_API_KEY` on the server. The defaults are `gpt-transcribe` and
+`gpt-4.1-mini`. Override them with `PASARAI_OPENAI_TRANSCRIPTION_MODEL` and
+`PASARAI_OPENAI_ROUTING_MODEL`. Health reports whether voice is configured.
+Telegram sends the audio to the bot. OpenAI processes the note and the
+routing context, including recent sales for corrections. Never send secrets.
 
-- `How is the business today?` returns the synthetic 16 July 2026 summary.
-- `Sold 10 nasi lemak biasa at RM5.00` followed by `Confirm` adds a sample sale.
-- `Simulate 100 at RM5.50` calculates RM228.00 in hypothetical gross profit.
+Send `/start` in a private chat with [PasarAI](https://t.me/PasarAIbot).
+Type or speak in English, Bahasa Melayu, Mandarin, or a mix. Voice notes
+can be up to 60 seconds and 2 MB. Try these in sequence.
 
-Each private chat has its own sample ledger. Sessions reset after 30 minutes
-of inactivity or a service restart. The server accepts up to 64 concurrent
-sample sessions and 64 updates per session. Set `TELEGRAM_ALLOWED_CHAT_ID` if
-the demo is only for one private chat. The demo supports text and uses the
-existing local interpreter and finance logic. Its state stays in memory and
-does not change the public dashboard or the live merchant ledger.
+1. “Jual sepuluh bungkus nasi lemak biasa, lima ringgit sebungkus.” Review
+   the quantity and price, then say “Sahkan” to save the sale.
+2. “今天的营业额是多少？” reads confirmed revenue for the Kuala Lumpur day.
+3. “Correct my last sale to eight packs.” Confirm or cancel the proposed change.
+4. “Set the unit cost for nasi lemak biasa to three ringgit per pack.” Confirm it.
+5. “如果卖一百包椰浆饭，每包五令吉五十仙，收入会是多少？” runs a read-only scenario.
+6. “Show my sales trend over the last seven days.” Insufficient history is reported.
+
+Chats start empty, with no default costs unless an operator supplies
+`PASARAI_TELEGRAM_UNIT_COST_RM`. This deployment handles Nasi Lemak Biasa.
+The private in-memory ledger clears after 30 idle minutes or a restart.
+It holds up to 128 updates per chat and 64 active chats. It is separate from the
+illustrative web dashboard. Use `TELEGRAM_ALLOWED_CHAT_ID` to restrict access.
+
+For a paid, opt-in regression on macOS with the system voices and FFmpeg,
+run `RUN_SPEECH_QA=1 node --test scripts/qa/telegram-voice.test.mjs` with
+the server key available locally. It synthesizes 24 Ogg Opus clips, calls
+the speech and routing providers, and verifies replies against isolated
+ledgers. It substitutes the Telegram transport and never messages a real chat.
 
 ## Production composition
 

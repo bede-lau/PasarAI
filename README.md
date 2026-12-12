@@ -148,7 +148,7 @@ PASARAI_SYNTHETIC_PREVIEW=0 PASARAI_PUBLIC_DEMO=1 pnpm --filter @pasarai/web sta
 
 The API fails closed until merchant, database, and bearer configuration are present.
 
-For the standalone interview bot, see the [public Telegram demo setup](services/api/README.md#public-telegram-demo). It runs in a separate Railway service with isolated sample data.
+Use [PasarAI on Telegram](https://t.me/PasarAIbot) to record your own sales by voice or text in English, Malay or Mandarin. Each private chat has a temporary ledger separate from the website. See the [voice setup and tests](services/api/README.md#private-telegram-voice-ledger).
 
 1. Copy `.env.example` to `services/api/.env`.
 2. Copy `apps/web/.env.example` to `apps/web/.env.local`.
