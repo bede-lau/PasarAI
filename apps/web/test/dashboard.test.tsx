@@ -6,6 +6,18 @@ import { Dashboard } from "@/components/dashboard";
 import { goldenDashboardFixture } from "./fixtures";
 
 describe("merchant dashboard", () => {
+  it.each([
+    ["en", "Voice notes on Telegram", "illustrative"],
+    ["ms", "Nota suara di Telegram", "sekadar contoh"],
+    ["zh", "在 Telegram 发送语音", "示例数据"]
+  ] as const)("links the %s workspace to the private voice ledger", (locale, label, source) => {
+    render(<Dashboard initialData={goldenDashboardFixture} locale={locale} publicDemo />);
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", "https://t.me/PasarAIbot");
+    expect(document.body).toHaveTextContent(source);
+    expect(document.body).not.toHaveTextContent(/synthetic demo/i);
+    expect(document.querySelector("img.brand-mark")).toHaveAttribute("alt", "");
+  });
+
   it("shows the golden daily margin state without demo or data-quality banners", () => {
     render(<Dashboard initialData={goldenDashboardFixture} locale="en" />);
 

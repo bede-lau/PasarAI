@@ -267,18 +267,10 @@ button:disabled {
 }
 
 .brand-mark {
-  display: grid;
+  flex: none;
   width: 38px;
   height: 38px;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--paper);
-  background: var(--sambal-deep);
-}
-
-.brand-mark svg {
-  width: 19px;
-  height: 19px;
+  border-radius: var(--radius-sm);
 }
 
 .merchant-context {
@@ -373,6 +365,42 @@ button:disabled {
 
 .page-intro {
   margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.voice-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.voice-entry p {
+  max-width: 32ch;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.voice-entry a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-weight: 650;
+  font-size: 0.88rem;
+  border-radius: var(--radius-sm);
+  background: var(--sambal-deep);
+  color: var(--paper);
+}
+
+.voice-entry a:hover {
+  background: var(--sambal);
 }
 
 .eyebrow,

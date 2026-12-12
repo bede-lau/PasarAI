@@ -4,6 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PasarAI",
+  icons: { icon: "/pasarai.png" },
   description:
     "A multilingual daily gross-margin copilot for Malaysian food micro-vendors."
 };

@@ -345,9 +345,8 @@ describe("receipt confirmation integration", () => {
       state: "committed",
       event_id: "cost-receipt-001"
     });
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL: vi.fn(() => "blob:receipt-upload-001")
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:receipt-upload-001");
     });
     const image = new File(["receipt"], "receipt_001.jpg", {
       type: "image/jpeg"
@@ -443,9 +442,8 @@ describe("receipt confirmation integration", () => {
       state: "committed",
       event_id: "cost-receipt-003"
     });
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL: vi.fn(() => "blob:receipt-upload-003")
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:receipt-upload-003");
     });
     const image = new File(["receipt"], "receipt_003_pasar_pagi.jpg", {
       type: "image/jpeg"
@@ -558,9 +556,8 @@ describe("receipt confirmation integration", () => {
         }
       ]
     });
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL: vi.fn(() => "blob:receipt-upload-003-unresolved")
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:receipt-upload-003-unresolved");
     });
 
     render(
@@ -628,9 +625,8 @@ describe("receipt confirmation integration", () => {
         }
       ]
     });
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL: vi.fn(() => "blob:receipt-upload-003-manual")
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:receipt-upload-003-manual");
     });
 
     render(
@@ -723,9 +719,8 @@ describe("receipt upload integration", () => {
         }
       ]
     });
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL: vi.fn(() => "blob:receipt-upload-003")
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:receipt-upload-003");
     });
     const image = new File(["receipt"], "receipt_003_pasar_pagi.jpg", {
       type: "image/jpeg"

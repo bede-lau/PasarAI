@@ -2,6 +2,8 @@ import type { Locale } from "@/lib/dashboard-types";
 
 const messages = {
   en: {
+    telegramVoice: "Voice notes on Telegram",
+    ledgerContext: "These figures are illustrative. Your own sales stay in your private chat.",
     addPurchase: "Add purchase",
     addRecipe: "Add recipe",
     cancelRecipe: "Cancel",
@@ -104,6 +106,8 @@ const messages = {
       actual: "Current"
   },
   ms: {
+    telegramVoice: "Nota suara di Telegram",
+    ledgerContext: "Angka ini sekadar contoh. Jualan anda direkodkan dalam sembang peribadi.",
     addPurchase: "Tambah pembelian",
     addRecipe: "Tambah resipi",
     cancelRecipe: "Batal",
@@ -208,6 +212,8 @@ const messages = {
       actual: "Semasa"
   },
   zh: {
+    telegramVoice: "在 Telegram 发送语音",
+    ledgerContext: "此处为示例数据。您的销售记录仅保留在私人聊天中。",
     addRecipe: "\u6dfb\u52a0\u98df\u8c31",
     cancelRecipe: "\u53d6\u6d88",
     createRecipe: "\u6dfb\u52a0\u98df\u8c31",

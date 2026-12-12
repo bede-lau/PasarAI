@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ExternalLink, Plus, X } from "lucide-react";
+import { ExternalLink, Mic, Plus, X } from "lucide-react";
 import {
   validateContract,
   type PriceSimulationRequest,
@@ -365,6 +365,15 @@ export function Dashboard({
             />
             <h1>{activeData.merchant.productName}</h1>
           </div>
+          {publicDemo && (
+            <div className="voice-entry">
+              <p>{text.ledgerContext}</p>
+              <a href="https://t.me/PasarAIbot" target="_blank" rel="noopener noreferrer">
+                <Mic size={17} aria-hidden="true" />
+                {text.telegramVoice}
+              </a>
+            </div>
+          )}
         </div>
 
         <AnalyticsViewTabs

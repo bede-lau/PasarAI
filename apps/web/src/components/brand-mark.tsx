@@ -1,4 +1,4 @@
-import { ShoppingBasket } from "lucide-react";
+import Image from "next/image";
 
 type BrandMarkProps = {
   className?: string;
@@ -6,8 +6,6 @@ type BrandMarkProps = {
 
 export function BrandMark({ className = "brand-mark" }: BrandMarkProps) {
   return (
-    <span className={className} aria-hidden="true">
-      <ShoppingBasket strokeWidth={1.8} />
-    </span>
+    <Image className={className} src="/pasarai.png" width={38} height={38} alt="" />
   );
 }
