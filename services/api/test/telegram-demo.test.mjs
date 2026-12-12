@@ -324,3 +324,92 @@ test("English, Malay, Mandarin and mixed voice notes reach the appropriate tools
   assert.match(app.messages.at(-1).text, /60 seconds/u);
   assert.equal(app.openAiRequests.length, prior);
 });
+
+test("generated voice ledgers preserve confirmed totals across corrections, reads and simulations", async (t) => {
+  const product = "p_nlb_001";
+  const date = "2026-12-13";
+  const money = (sen) => (sen / 100).toFixed(2);
+  let seed = 20261213;
+  const pick = (bound) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed % bound;
+  };
+  for (const lang of ["ms", "zh", "en"]) {
+    const files = {};
+    const routes = {};
+    const app = await sandbox(t, { openAi: { files, routes } });
+    let sequence = 0;
+    for (let chat = 1; chat <= 5; chat += 1) {
+      const quantity = 2 + pick(35);
+      const corrected = quantity + 1 + pick(7);
+      const cost = 100 + pick(300);
+      const price = cost + 50 + pick(450);
+      const proposed = price + 20 + pick(75);
+      const speak = async (variants, tool, args, expectedState = "completed") => {
+        const text = variants[lang];
+        const id = "generated_note_" + ++sequence;
+        files[id] = text;
+        if (tool) routes[text] = [tool, { ...args, reply_language: lang }];
+        const body = update(sequence, chat);
+        body.message.voice = { file_id: id, duration: 5 };
+        const response = await app.send(body);
+        const result = await response.json();
+        const output = app.messages.at(-1);
+        assert.equal(result.state, expectedState, text + " -> " + output?.text);
+        assert.equal(output.chat_id, chat);
+        assert.doesNotMatch(output.text, /synthetic demo|undefined|NaN/iu);
+        if (expectedState === "committed") {
+          const count = app.messages.length;
+          assert.equal((await (await app.send(body)).json()).state, "duplicate");
+          assert.equal(app.messages.length, count);
+        }
+        return output.text;
+      };
+      const confirm = () => speak({ en: "Confirm.", ms: "Sahkan.", zh: "確認。" }, null, null, "committed");
+      const revenue = () => speak({
+        en: "Revenue today?", ms: "Hasil hari ini?", zh: "今天营业额多少？",
+      }, "get_daily_summary", { date, requested_metric: "revenue", product_id: null });
+      await speak({
+        en: `Sold ${quantity} nasi lemak at RM${money(price)} each.`,
+        ms: `Saya jual ${quantity} bungkus nasi lemak pada RM${money(price)} sebungkus.`,
+        zh: `卖了${quantity}包椰浆饭，每包${money(price)}令吉。`,
+      }, "record_sales", {
+        source_language: lang,
+        lines: [{ product_id: product, quantity: String(quantity), unit_price_rm: money(price) }],
+      }, "confirmation_required");
+      assert.doesNotMatch(await revenue(), /RM\d/u);
+      await confirm();
+      assert.ok((await revenue()).includes("RM" + money(quantity * price)));
+      await speak({
+        en: `Correct my last sale to ${corrected} packs.`,
+        ms: `Betulkan jualan terakhir kepada ${corrected} bungkus.`,
+        zh: `把上一笔销售改成${corrected}包。`,
+      }, "record_correction", {
+        target_event_id: "untrusted", reason: "Quantity correction",
+        changes: [{ kind: "decimal", field: "quantity", corrected_value: String(corrected),
+          previous_value: null, line_index: null }],
+      }, "confirmation_required");
+      await confirm();
+      await speak({
+        en: `Set the unit cost of nasi lemak to RM${money(cost)}.`,
+        ms: `Tetapkan kos sebungkus nasi lemak kepada RM${money(cost)}.`,
+        zh: `把椰浆饭每份成本设为${money(cost)}令吉。`,
+      }, "record_product_unit_cost", { product_id: product, unit_cost_rm: money(cost) }, "confirmation_required");
+      await confirm();
+      const scenario = await speak({
+        en: `Simulate ${quantity} at RM${money(proposed)} each.`,
+        ms: `Kalau jual ${quantity} bungkus pada RM${money(proposed)} sebungkus?`,
+        zh: `如果卖${quantity}包，每包${money(proposed)}令吉呢？`,
+      }, "simulate_price", {
+        product_id: product, quantity: String(quantity), proposed_unit_price_rm: money(proposed), as_of: date,
+      });
+      const amounts = scenario.split("\n")[0].match(/RM\d+\.\d{2}/gu);
+      assert.deepEqual(amounts, [proposed, cost, proposed - cost].map((n) => "RM" + money(n * quantity)));
+      const trend = await speak({
+        en: "Show my weekly sales trend", ms: "Trend jualan minggu ini", zh: "最近七天销售趋势",
+      }, "get_business_trend", { from: "2026-12-07", to: date, requested_metric: "revenue", product_id: null });
+      assert.match(trend, /not enough|enough complete|belum ada cukup|没有足够/iu);
+      assert.ok((await revenue()).includes("RM" + money(corrected * price)));
+    }
+  }
+});
