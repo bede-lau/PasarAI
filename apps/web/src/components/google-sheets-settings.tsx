@@ -349,7 +349,6 @@ export function GoogleSheetsSettings({
         summaryDate={summaryDate}
         dateRange={dateRange}
         showDateNavigation={false}
-        publicDemo={publicDemo}
         onLocaleChange={setActiveLocale}
       />
       <main className="integrations-main">

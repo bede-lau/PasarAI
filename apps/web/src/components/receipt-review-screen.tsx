@@ -1039,7 +1039,6 @@ export function ReceiptReviewScreen({
         merchant={merchant}
         summaryDate={summaryDate}
         dateRange={dateRange}
-        publicDemo={publicDemo}
         onLocaleChange={setActiveLocale}
       />
       <div className="receipt-page">

@@ -19,7 +19,6 @@ type DashboardHeaderProps = {
   summaryDate: string;
   dateRange: DashboardDateRange;
   showDateNavigation?: boolean;
-  publicDemo?: boolean;
   onLocaleChange: (locale: Locale) => void;
 };
 
@@ -49,7 +48,6 @@ export function DashboardHeader({
   summaryDate,
   dateRange,
   showDateNavigation = true,
-  publicDemo = false,
   onLocaleChange
 }: DashboardHeaderProps) {
   const text = getMessages(activeLocale);
@@ -71,7 +69,6 @@ export function DashboardHeader({
   }
 
   return (
-    <>
     <header
       className={[
         "topbar",
@@ -204,12 +201,5 @@ export function DashboardHeader({
         ))}
       </div>
     </header>
-    {publicDemo ? (
-      <p className="public-demo-banner">
-        <strong>{text.publicDemo}</strong>
-        <span>{text.publicDemoDescription}</span>
-      </p>
-    ) : null}
-    </>
   );
 }

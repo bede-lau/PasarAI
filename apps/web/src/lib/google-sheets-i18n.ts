@@ -8,7 +8,7 @@ const messages = {
     integrationDescription:
       "Connect a spreadsheet, export the latest PasarAI data, and open it without leaving the merchant workflow.",
     status: "Connection status",
-    demoStatus: "Disabled in the public demo",
+    demoStatus: "Unavailable in this workspace",
     demoHelp: "A live merchant workspace can connect a spreadsheet to export summaries, import inputs, and reconcile changes.",
     loading: "Checking connection",
     connected: "Connected",
@@ -77,7 +77,7 @@ const messages = {
     disconnectedNotice: "Google Sheets was disconnected."
   },
   ms: {
-    demoStatus: "Dinyahaktifkan dalam demo awam",
+    demoStatus: "Tidak tersedia dalam ruang kerja ini",
     demoHelp: "Ruang kerja peniaga boleh menyambungkan hamparan untuk mengeksport ringkasan, mengimport input dan menyelaraskan perubahan.",
     eyebrow: "Tetapan / Integrasi",
     title: "Google Sheets",
@@ -152,7 +152,7 @@ const messages = {
     disconnectedNotice: "Sambungan Google Sheets telah diputuskan."
   },
   zh: {
-    demoStatus: "在公开演示中停用",
+    demoStatus: "此工作区无法使用",
     demoHelp: "商户工作区可连接电子表格，用于导出摘要、导入数据和核对变更。",
     unavailable: "\u4e0d\u53ef\u7528",
     unavailableHelp:
