@@ -92,6 +92,8 @@ Telegram sends the audio to the bot. OpenAI processes the note and the
 routing context, including recent sales for corrections. Never send secrets.
 
 Send `/start` in a private chat with [PasarAI](https://t.me/PasarAIbot).
+Use `/help` for an example or `/privacy` for processing and session details.
+Append `ms` or `zh` for Malay or Mandarin, as in `/help ms` or `/privacy zh`.
 Type or speak in English, Bahasa Melayu, Mandarin, or a mix. Voice notes
 can be up to 60 seconds and 2 MB. Try these in sequence.
 

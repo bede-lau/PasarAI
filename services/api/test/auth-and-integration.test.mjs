@@ -661,7 +661,7 @@ test("Telegram text interpretation requires confirmation before commit", async (
   assert.equal(store.listEvents({ type: "sale" }).length, 0);
   assert.match(
     replies[0].text,
-    /Before I save anything, please check this for 16 Jul 2026/,
+    /Does this look right for 16 Jul 2026\?/,
   );
   assert.match(replies[0].text, /40 Nasi Lemak Biasa/);
   assert.doesNotMatch(replies[0].text, /database|p_nlb_001/i);
@@ -790,7 +790,7 @@ test("Telegram voice sales use the resolved date and wait for confirmation", asy
   assert.equal(store.listEvents({ type: "sale" }).length, 0);
   assert.match(
     replies[0].text,
-    /Sebelum saya simpan, sila semak butiran ini untuk 16 Jul 2026/,
+    /Betul macam ni untuk 16 Jul 2026\?/,
   );
 
   const confirmed = await ingestion.handleWebhook({

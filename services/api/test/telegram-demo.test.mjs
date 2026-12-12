@@ -151,19 +151,58 @@ test("registers a fresh bot then runs the isolated text flow end to end", async 
     return message.text;
   }
 
-  assert.match(await reply(2, 51, "/start"), /starts with an empty ledger/u);
+  assert.match(await reply(2, 51, "/start"), /Hey 👋.*business today.*\n\n.*temporary.*\/privacy/u);
   assert.match(await reply(3, 51, "How is the business today?"), /don't have any sales recorded/u);
   assert.match(await reply(4, 51, "Sold 10 nasi lemak biasa at RM5.00"), /confirm/i);
   assert.match(await reply(5, 51, "How is the business today?"), /don't have any sales recorded/u);
   assert.match(await reply(6, 51, "Confirm"), /10 Nasi Lemak Biasa at RM5\.00 each/u);
   const confirmedSummary = await reply(7, 51, "How is the business today?");
   assert.match(confirmedSummary, /RM50\.00/u);
-  assert.match(confirmedSummary, /gross profit are unavailable/u);
+  assert.match(confirmedSummary, /cost per pack to work out your gross profit/u);
   const duplicate = await app.send(update(6, 51, "Confirm"));
   assert.deepEqual(await duplicate.json(), { state: "duplicate" });
   assert.equal(app.messages.length, 6);
   assert.match(await reply(8, 52, "How is the business today?"), /don't have any sales recorded/u);
   assert.match(await reply(9, 51, "Bought some eggs"), /Nasi Lemak Biasa/u);
+});
+
+test("small talk stays brief, while explicit privacy requests explain the session", async (t) => {
+  const app = await sandbox(t, {
+    openAi: {
+      files: { voice_check_01: "Can you hear me?" },
+      routes: {
+        "Hey, I sold 4 packs of nasi lemak.": ["respond_to_merchant", { reason: "missing_price", reply_language: "en" }],
+        "多谢你帮我算账": ["respond_to_merchant", { reason: "thanks", reply_language: "zh" }],
+      },
+    },
+  });
+  let id = 0;
+  async function send(text, voice) {
+    const body = update(++id, 72, text);
+    if (voice) body.message.voice = { file_id: voice, duration: 2 };
+    assert.equal((await app.send(body)).status, 202);
+    return app.messages.at(-1).text;
+  }
+  for (const [input, expected] of [
+    ["Hey!", /How’s business/], ["你好！", /生意/], ["Selamat pagi", /jualan/],
+    ["Thanks 😊", /Anytime/], ["谢谢。", /不客气/], ["Terima kasih!", /Sama-sama/],
+    ["Can you hear me?", /I’m here/], ["在吗？", /在呢/], ["Awak ada tak?", /saya ada/],
+  ]) {
+    const answer = await send(input);
+    assert.match(answer, expected);
+    assert.ok(answer.length < 65);
+    assert.doesNotMatch(answer, /OpenAI|128|ledger|voice note|RM5/u);
+  }
+  assert.match(await send("/start"), /temporary.*OpenAI.*\/privacy/u);
+  assert.match(await send("/help"), /Nasi Lemak Biasa.*before I save/u);
+  for (const lang of ["en", "ms", "zh"]) {
+    assert.match(await send(`/privacy ${lang}`), /OpenAI.*60.*2 MB.*30.*128/u);
+  }
+  assert.deepEqual(app.openAiRequests, []);
+  assert.match(await send(undefined, "voice_check_01"), /got your voice note/u);
+  assert.match(await send("Hey, I sold 4 packs of nasi lemak."), /How much was each pack/u);
+  assert.match(await send("多谢你帮我算账"), /不客气/u);
+  assert.deepEqual(app.openAiRequests, ["transcriptions", "completions", "completions"]);
 });
 
 test("never replaces another webhook and keeps the route closed", async (t) => {
@@ -306,7 +345,9 @@ test("English, Malay, Mandarin and mixed voice notes reach the appropriate tools
   assert.equal((await voice(9, 201, 52)).state, "confirmation_required");
   assert.equal((await voice(14, 202, 52)).state, "cancelled");
   assert.equal((await voice(11, 203, 52)).state, "completed");
-  assert.equal((await voice(12, 204, 52)).state, "completed");
+  const negated = await voice(12, 204, 52);
+  assert.equal(negated.state, "completed");
+  assert.match(negated.text, /tak tambah apa-apa/u);
   assert.match((await voice(3, 205, 52)).text, /没有销售记录/u);
   assert.equal((await voice(13, 206, 52)).state, "confirmation_required");
   assert.equal((await voice(8, 207, 52)).state, "committed");

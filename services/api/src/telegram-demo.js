@@ -26,34 +26,73 @@ const rateWindowMs = 60_000;
 const requestsPerChatPerMinute = 20;
 const requestsPerServicePerMinute = 72;
 
-function sessionReplies(voiceEnabled) {
+function sessionReplies(voiceEnabled, usesOpenAi) {
+  const minutes = sessionIdleMs / 60_000;
+  const processing = {
+    en: voiceEnabled ? "OpenAI processes your messages and voice notes." : "OpenAI processes your messages.",
+    ms: voiceEnabled ? "OpenAI memproses mesej dan nota suara." : "OpenAI memproses mesej.",
+    zh: voiceEnabled ? "文字和语音会交给 OpenAI 处理。" : "文字会交给 OpenAI 处理。",
+  };
   return {
     en: {
-      help: "PasarAI helps you record sales, set the cost per pack, correct recent entries, check daily results or trends, and try a price scenario. Tell me the quantity, the product (Nasi Lemak Biasa), and the price per item when recording a sale. Say or type Confirm to save a change. " + (voiceEnabled
-        ? "You can type or send a voice note up to 60 seconds in English, Bahasa Melayu, or Mandarin. PasarAI sends voice notes and messages to OpenAI for processing. "
-        : "Voice notes are currently unavailable. ") + "This private chat starts with an empty ledger and clears after 30 minutes of inactivity or a service restart. Up to 128 messages per session.",
-      missing_details: "I couldn't identify the request or all the details. For a sale or a price scenario, give the product, quantity and price per item.",
-      unknown_sale: "Which sale should I correct? Give me its date and the product, or say “last sale” if that is the one you mean.",
-      unsupported: "I can record sales, correct recent entries, check daily results and trends, and try a price scenario.",
-      provider_unavailable: "I couldn't process your request right now. Please try again shortly.",
+      start: "Hey 👋 How’s business today? Want to log a sale or check your numbers?"
+        + "\n\nRecords here are temporary." + (usesOpenAi ? " I use OpenAI." : "") + " /privacy",
+      greeting: "Hey 👋 How’s business today?",
+      thanks: "Anytime 😊",
+      available: "Yep, I’m here! What’s up?",
+      heard: "Yep, I got your voice note loud and clear 👋",
+      help: (voiceEnabled ? "Try saying or typing" : "Try typing")
+        + " “Sold 10 packs of Nasi Lemak Biasa at RM5 each.” I’ll check with you before I save it.\n\nOr ask me “How much did I make today?”",
+      privacy: (usesOpenAi ? processing.en + " " : "")
+        + (voiceEnabled ? "You can send up to 60 seconds of audio (2 MB) in English, Malay or Mandarin. " : "Voice notes are off. ")
+        + `Each session starts empty. I lose the records after ${minutes} minutes without a message or if I restart. The limit is ${maximumUpdates} messages per session.`,
+      no_sale: "Got it. I’ll leave your sales as they are.",
+      missing_details: "I didn’t quite catch that. Could you say it another way?",
+      missing_price: "How much was each pack? Send the sale again with the price per pack so I can log it.",
+      missing_quantity: "How many packs did you sell? Send the sale again with that number so I can log it.",
+      unknown_sale: "Which sale did you mean? If it’s the latest one, just say “fix my last sale” and tell me what to change.",
+      unsupported: "I can’t do that yet. Want a hand with your sales or pricing?",
+      provider_unavailable: "I’m having trouble checking that. Can you try again in a moment?",
     },
     ms: {
-      help: "PasarAI boleh merekod jualan, menetapkan kos sebungkus, membetulkan rekod terkini, menyemak jualan harian dan trend, serta menguji harga. Untuk merekod jualan, nyatakan kuantiti, produk (Nasi Lemak Biasa), dan harga seunit. Sebut atau taip Sahkan untuk menyimpan perubahan. " + (voiceEnabled
-        ? "Taip atau hantar nota suara sehingga 60 saat dalam Bahasa Melayu, bahasa Inggeris atau Mandarin. PasarAI menghantar nota suara dan mesej kepada OpenAI untuk diproses. "
-        : "Nota suara tidak tersedia buat masa ini. ") + "Lejar perbualan peribadi ini bermula kosong dan dipadam selepas 30 minit tanpa aktiviti atau apabila perkhidmatan dimulakan semula. Maksimum 128 mesej setiap sesi.",
-      missing_details: "Saya tidak dapat mengenal pasti permintaan atau butiran yang diperlukan. Untuk jualan atau simulasi harga, nyatakan produk, kuantiti dan harga seunit.",
-      unknown_sale: "Jualan mana yang perlu saya betulkan? Beritahu saya tarikh dan produknya, atau sebut “jualan terakhir” jika itu yang dimaksudkan.",
-      unsupported: "Saya boleh merekod jualan, membetulkan rekod terkini, menyemak jualan harian dan trend, serta menguji harga.",
-      provider_unavailable: "Saya tidak dapat memproses permintaan anda sekarang. Cuba lagi sebentar nanti.",
+      start: "Hai 👋 Macam mana jualan hari ni? Nak catat jualan atau semak jumlahnya?"
+        + "\n\nRekod di sini sementara saja." + (usesOpenAi ? " Saya guna OpenAI." : "") + " /privacy ms",
+      greeting: "Hai 👋 Macam mana jualan hari ni?",
+      thanks: "Sama-sama 😊",
+      available: "Ya, saya ada! Nak tanya apa?",
+      heard: "Ya, jelas suara awak 👋",
+      help: (voiceEnabled ? "Cuba cakap atau taip" : "Cuba taip")
+        + " “Saya jual 10 bungkus nasi lemak biasa, RM5 sebungkus.” Saya akan tanya dulu sebelum simpan.\n\nBoleh juga tanya “Berapa jualan hari ni?”",
+      privacy: (usesOpenAi ? processing.ms + " " : "")
+        + (voiceEnabled ? "Nota suara boleh sampai 60 saat (2 MB) dalam bahasa Melayu, Inggeris atau Mandarin. " : "Nota suara dimatikan. ")
+        + `Setiap sesi bermula tanpa rekod. Rekod dipadam selepas ${minutes} minit tanpa mesej atau bila sistem dimulakan semula. Hadnya ${maximumUpdates} mesej setiap sesi.`,
+      no_sale: "Baik, saya tak tambah apa-apa pada rekod jualan.",
+      missing_details: "Saya kurang faham tadi. Boleh cuba cakap cara lain?",
+      missing_price: "Berapa harga sebungkus? Hantar semula butiran jualan tadi sekali dengan harga tu ya.",
+      missing_quantity: "Berapa bungkus yang terjual? Hantar semula butiran jualan tadi sekali dengan jumlah tu ya.",
+      unknown_sale: "Jualan yang mana satu? Kalau yang terbaru, sebut “betulkan jualan terakhir” dan beritahu apa yang nak diubah.",
+      unsupported: "Yang tu saya belum boleh buat. Nak saya bantu semak jualan atau harga?",
+      provider_unavailable: "Saya tak dapat semak sekarang. Boleh cuba lagi sekejap nanti?",
     },
     zh: {
-      help: "PasarAI 可以记录销售、设置单位成本、更正近期记录、查看每日营业额和趋势，以及模拟定价。记录销售时，请提供数量、商品（普通椰浆饭）和单价，再说或输入「确认」保存。" + (voiceEnabled
-        ? "你可以用华语、马来语或英语发送文字或最长 60 秒的语音。PasarAI 会将语音和消息发送给 OpenAI 处理。"
-        : "目前无法处理语音。") + "此私聊的账本起初为空，闲置 30 分钟或服务重启后会清空。每次会话最多 128 条消息。",
-      missing_details: "我未能识别你的请求或所需信息。若要记录销售或模拟定价，请提供商品、数量和单价。",
-      unknown_sale: "你想更正哪一笔销售？请提供日期和商品，或者说「上一笔销售」。",
-      unsupported: "我可以记录销售、更正近期记录、查看每日营业额和趋势，以及模拟定价。",
-      provider_unavailable: "我目前无法处理你的请求，请稍后再试。",
+      start: "嗨 👋 今天生意怎么样？想记一笔，还是看看今天卖了多少？"
+        + "\n\n这里的记录只会暂时保留。" + (usesOpenAi ? "我会用到 OpenAI。" : "") + " /privacy zh",
+      greeting: "嗨 👋 今天生意怎么样？",
+      thanks: "不客气 😊",
+      available: "在呢！想问什么？",
+      heard: "听得很清楚 👋",
+      help: (voiceEnabled ? "你可以发语音或打字" : "你可以打字")
+        + "说「我卖了10包普通椰浆饭，每包5令吉。」我会先跟你确认再记账。\n\n也可以问我「今天卖了多少钱？」",
+      privacy: (usesOpenAi ? processing.zh : "")
+        + (voiceEnabled ? "可以用华语、马来语或英语发语音，最长60秒，最大2 MB。" : "目前没开通语音。")
+        + `每次聊天都从空账本开始。${minutes}分钟没有新消息或服务重启后，记录就会清空。每次最多${maximumUpdates}条消息。`,
+      no_sale: "好，那我就不加这笔了。",
+      missing_details: "刚才那句我没太明白，能换个说法吗？",
+      missing_price: "一包卖多少钱？把单价和刚才那笔销售一起再发一次吧。",
+      missing_quantity: "卖了几包呀？把数量和刚才那笔销售一起再发一次吧。",
+      unknown_sale: "你想改哪一笔？如果是刚记的那笔，可以说「修改上一笔销售」，再告诉我要改什么。",
+      unsupported: "这个我还帮不上忙。要不要一起看看销量或定价？",
+      provider_unavailable: "我这边暂时查不了，等一下再试试好吗？",
     },
   };
 }
@@ -162,7 +201,7 @@ export function createTelegramDemo({
 }) {
   const secret = Buffer.from(webhookSecret);
   const sessions = new Map();
-  const replies = sessionReplies(Boolean(transcriber));
+  const replies = sessionReplies(Boolean(transcriber), Boolean(apiKey?.trim() || transcriber));
   const messageInterpreter = createOpenAiTelegramInterpreter({
     apiKey, model: routingModel, products, timeZone, replies, fetchImpl,
   });
@@ -230,7 +269,7 @@ export function createTelegramDemo({
           return { status: 200, state: "rate_limited" };
         }
         session.rateNotifiedAt = time;
-        return notice(chatId, incoming.message_id, "PasarAI is receiving too many messages right now. Try again in a minute.", "rate_limited");
+        return notice(chatId, incoming.message_id, "Give me a minute to catch up, then try again.", "rate_limited");
       }
 
       session.rate.count += 1;

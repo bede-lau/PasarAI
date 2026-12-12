@@ -127,7 +127,7 @@ async function checkConversation(folder, locale, chatId) {
     if (!locale) {
       await send("mixed", "record_sales", "confirmation_required", /10 .*RM5\.00/u);
       await send("zh-ambiguous", "respond_to_merchant", "completed");
-      await send("ms-negative", "respond_to_merchant", "completed");
+      await send("ms-negative", "respond_to_merchant", "completed", /tak tambah apa-apa/u);
       return;
     }
     const english = locale === "en";

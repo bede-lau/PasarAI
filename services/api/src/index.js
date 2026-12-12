@@ -343,22 +343,12 @@ function dailyMetricReplyLines(summary, {
   if (requestedMetric === "revenue") {
     if (missing.has("sales")) {
       if (language === "ms") {
-        return [
-          `Belum ada jualan direkodkan${productText} untuk ${dateText}, `
-            + "jadi saya belum boleh beri angka hasil yang boleh dipercayai.",
-        ];
+        return [`Belum ada jualan direkodkan${productText} untuk ${dateText}. Nak tambah satu?`];
       }
       if (language === "zh") {
-        return [
-          `${dateText}${productText}\u8fd8\u6ca1\u6709\u9500\u552e`
-            + "\u8bb0\u5f55\uff0c\u6240\u4ee5\u6211\u6682\u65f6"
-            + "\u65e0\u6cd5\u7ed9\u51fa\u53ef\u9760\u7684\u8425\u4e1a\u989d\u3002",
-        ];
+        return [`${dateText}${productText}还没有销售记录。要记一笔吗？`];
       }
-      return [
-        `I don't have any sales recorded${productText} for ${dateText} yet, `
-          + "so I can't give you a reliable revenue figure.",
-      ];
+      return [`I don't have any sales recorded${productText} for ${dateText} yet. Want to log one?`];
     }
     if (language === "ms") {
       return [
@@ -487,9 +477,9 @@ function dailySummaryReplyLines(summary, language, context = {}) {
     });
     if (summary.data_completeness.missing_inputs.includes("sales")) return revenue;
     const missing = {
-      en: "Product costs and gross profit are unavailable until the cost records are complete.",
-      ms: "Kos produk dan untung kasar belum tersedia sehingga rekod kos dilengkapkan.",
-      zh: "成本资料齐全后才能计算产品成本和毛利。",
+      en: "I still need the cost per pack to work out your gross profit.",
+      ms: "Saya perlukan kos sebungkus dulu untuk kira untung kasar.",
+      zh: "告诉我每包的成本，我就能帮你算毛利了。",
     };
     return [...revenue, missing[language] ?? missing.en];
   }
@@ -1157,9 +1147,9 @@ function databaseConfirmationReplyLines(result) {
         : result.supersedes_confirmation_id
           ? "Saya telah menggantikan kemas kini lama yang belum disimpan "
             + `dengan ini${dateSuffix}:`
-          : `Sebelum saya simpan, sila semak butiran ini${dateSuffix}:`,
+          : `Betul macam ni${dateSuffix}?`,
       ...details,
-      'Balas "sahkan" untuk simpan atau "batal" untuk buang.',
+      'Balas "sahkan" untuk simpan atau "batal" kalau tak jadi.',
     ];
   }
   if (language === "zh") {
@@ -1170,10 +1160,9 @@ function databaseConfirmationReplyLines(result) {
         : result.supersedes_confirmation_id
           ? "\u6211\u5df2\u7528\u8fd9\u9879\u66f4\u65b0\u66ff\u6362"
             + `\u4e86\u4e4b\u524d\u672a\u4fdd\u5b58\u7684\u66f4\u65b0${dateSuffix}\uff1a`
-          : "\u4fdd\u5b58\u524d\uff0c\u8bf7\u68c0\u67e5"
-            + `\u8fd9\u4e9b\u8d44\u6599${dateSuffix}\uff1a`,
+          : `这样记对吗${dateSuffix}？`,
       ...details,
-      '\u56de\u590d\u201c\u786e\u8ba4\u201d\u4fdd\u5b58\uff0c\u6216\u201c\u53d6\u6d88\u201d\u653e\u5f03\u3002',
+      '回复“确认”就记下来，或说“取消”。',
     ];
   }
   return [
@@ -1181,9 +1170,9 @@ function databaseConfirmationReplyLines(result) {
       ? "I still have this waiting for your confirmation:"
       : result.supersedes_confirmation_id
         ? `I've replaced the earlier unsaved update with this${dateSuffix}:`
-        : `Before I save anything, please check this${dateSuffix}:`,
+        : `Does this look right${dateSuffix}?`,
     ...details,
-    'Reply "confirm" to save it or "cancel" to discard it.',
+    'Say "confirm" to save or "cancel" to skip.',
   ];
 }
 

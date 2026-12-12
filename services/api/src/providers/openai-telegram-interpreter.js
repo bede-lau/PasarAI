@@ -13,17 +13,36 @@ import { statedTelegramNumbers } from "./telegram-stated-numbers.js";
 const languages = ["en", "ms", "zh"];
 const replyTool = {
   name: "respond_to_merchant",
-  description: "Ask for missing or ambiguous information, or reply to a greeting or help request. Choose a reason and the merchant's language.",
+  description: "For conversation only, choose greeting, thanks, available (checking if you are there), heard (checking voice reception), privacy (data use or session limits) or help (how to use the bot). Use no_sale to acknowledge a statement that nothing was sold. For an incomplete sale, use missing_price or missing_quantity when just that value is missing. Prioritize a business request over a greeting in the same message.",
   input_schema: {
     type: "object",
     additionalProperties: false,
     required: ["reason", "reply_language"],
     properties: {
-      reason: { type: "string", enum: ["help", "missing_details", "unknown_sale", "unsupported"] },
+      reason: { type: "string", enum: [
+        "greeting", "thanks", "available", "heard", "help", "privacy",
+        "no_sale", "missing_price", "missing_quantity", "missing_details", "unknown_sale", "unsupported",
+      ] },
       reply_language: { type: "string", enum: languages },
     },
   },
 };
+// Only match whole pleasantries. A message like “Hey, I sold …” still needs the ledger tools.
+const smallTalk = [
+  ["en", "greeting", /^(?:hi|hello|hey|good (?:morning|afternoon|evening))(?: there| pasarai)?$/iu],
+  ["ms", "greeting", /^(?:hai|helo|selamat (?:pagi|petang|malam))$/iu],
+  ["zh", "greeting", /^(?:你好[呀啊]?|您好|嗨|哈[喽囉]|早安|早上好)$/u],
+  ["en", "thanks", /^(?:thanks(?: a lot)?|thank you(?: so much)?|thx)$/iu],
+  ["ms", "thanks", /^(?:terima kasih(?: banyak)?|tq)$/iu],
+  ["zh", "thanks", /^(?:谢谢|謝謝|多谢|多謝)[你啦啊]?$/u],
+  ["en", "available", /^(?:are you there|you there)$/iu],
+  ["ms", "available", /^(?:ada tak|awak ada tak)$/iu],
+  ["zh", "available", /^在吗$/u],
+  ["en", "heard", /^can you hear me$/iu],
+  ["ms", "heard", /^boleh dengar(?: suara saya)? tak$/iu],
+  ["zh", "heard", /^(?:你)?[听聽]得到(?:我|我的声音)?[吗嗎]$/u],
+];
+
 const componentsRequired = new Set(["capture_purchase", "record_cost_change", "record_cost"]);
 
 function productCostTool(products) {
@@ -149,11 +168,23 @@ export function createOpenAiTelegramInterpreter({
     async interpret(input) {
       const text = input.text.normalize("NFKC").trim();
       const detected = detectReplyLanguage(text, input.sourceLanguage);
-      const reply = (reason, language = detected) => ({
-        endpoint_id: "agent.reply",
-        payload: { text: replies[language][reason], reply_language: language },
-      });
-      if (/^\/(?:start|help)(?:\s+\S+)?$/iu.test(text)) return reply("help");
+      const reply = (reason, language = detected) => {
+        if (reason === "heard" && input.source !== "telegram_voice") reason = "available";
+        if (["greeting", "missing_details"].includes(reason) && negativeSaleCue.test(text)) reason = "no_sale";
+        return {
+          endpoint_id: "agent.reply",
+          payload: { text: replies[language][reason], reply_language: language },
+        };
+      };
+      const command = /^\/(start|help|privacy)(?:@\w+)?(?:\s+(\S+))?$/iu.exec(text);
+      if (command) {
+        const language = command[2]?.toLowerCase();
+        return reply(command[1].toLowerCase(), languages.includes(language) ? language : detected);
+      }
+      const shortText = text.replace(/[\s.!?,。👋😊🙏]+$/gu, "");
+      for (const [language, reason, pattern] of smallTalk) {
+        if (pattern.test(shortText)) return reply(reason, language);
+      }
       const catalog = { products, components: input.componentCatalog ?? [] };
       if (!apiKey?.trim()) {
         const operation = await local.interpret(input);

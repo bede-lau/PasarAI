@@ -310,7 +310,7 @@ test("Telegram confirms append-only corrections before applying them", async () 
   assert.equal(correctionCount, 0);
   assert.match(
     replies[0].text,
-    /Before I save anything, please check this for 16 Jul 2026:/
+    /Does this look right for 16 Jul 2026\?/
   );
   assert.match(replies[0].text, /quantity from 40 to 38/);
 
@@ -367,7 +367,7 @@ test("Telegram keeps rejected confirmations pending and names what needs clarifi
   assert.equal(response.body.state, "confirmation_required");
   assert.match(
     replies[0].text,
-    /Before I save anything, please check this for 16 Jul 2026/,
+    /Does this look right for 16 Jul 2026\?/,
   );
   assert.doesNotMatch(replies[0].text, /database|p_nlb_001/i);
 
