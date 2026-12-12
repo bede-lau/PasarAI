@@ -34,6 +34,7 @@ function downloadedContentType({ bytes, filePath, headerValue }) {
     return "image/jpeg";
   }
   if (normalizedPath.endsWith(".png")) return "image/png";
+  if (normalizedPath.endsWith(".oga") || normalizedPath.endsWith(".ogg")) return "audio/ogg";
 
   return headerType ?? "application/octet-stream";
 }
@@ -54,6 +55,7 @@ export function createTelegramBotClient({
   fetchImpl = fetch,
   apiBaseUrl = "https://api.telegram.org",
   timeoutMs = DEFAULT_TELEGRAM_TIMEOUT_MS,
+  maximumDownloadBytes = TELEGRAM_DOWNLOAD_LIMIT_BYTES,
 }) {
   if (!botToken) throw new Error("botToken is required");
   if (typeof fetchImpl !== "function") throw new Error("fetchImpl is required");
@@ -126,22 +128,42 @@ export function createTelegramBotClient({
       }
       if (
         Number.isFinite(metadata.file_size)
-        && metadata.file_size > TELEGRAM_DOWNLOAD_LIMIT_BYTES
+        && metadata.file_size > maximumDownloadBytes
       ) {
-        throw new Error("Telegram file exceeds the 20 MB download limit");
+        throw new Error("Telegram file exceeds the download limit");
+      }
+      if (!/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+$/u.test(metadata.file_path)
+        || metadata.file_path.endsWith("/..") || metadata.file_path === "..") {
+        throw new Error("Telegram getFile returned an invalid file_path");
       }
 
       const fileResponse = await fetchImpl(
         `${apiBaseUrl}/file/bot${botToken}/${metadata.file_path}`,
-        { signal: AbortSignal.timeout(timeoutMs) },
+        { redirect: "error", signal: AbortSignal.timeout(timeoutMs) },
       );
       if (!fileResponse.ok) {
         throw new Error(`Telegram file download failed with HTTP ${fileResponse.status}`);
       }
-      const bytes = Buffer.from(await fileResponse.arrayBuffer());
-      if (bytes.length > TELEGRAM_DOWNLOAD_LIMIT_BYTES) {
-        throw new Error("Telegram file exceeds the 20 MB download limit");
+      const reader = fileResponse.body?.getReader();
+      const chunks = [];
+      let size = 0;
+      if (reader) {
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > maximumDownloadBytes) {
+              await reader.cancel();
+              throw new Error("Telegram file exceeds the download limit");
+            }
+            chunks.push(value);
+          }
+        } finally {
+          reader.releaseLock();
+        }
       }
+      const bytes = Buffer.concat(chunks, size);
 
       return {
         bytes,

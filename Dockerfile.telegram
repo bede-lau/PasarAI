@@ -14,7 +14,6 @@ COPY services/api/src services/api/src
 COPY packages/analytics/src packages/analytics/src
 COPY packages/contracts/src packages/contracts/src
 COPY packages/finance/src packages/finance/src
-COPY fixtures/demo/current-snapshot.json fixtures/demo/current-snapshot.json
 
 ENV NODE_ENV=production
 USER node

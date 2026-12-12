@@ -336,6 +336,28 @@ export class InMemoryLedgerStore {
       .map(clone);
   }
 
+  setProductUnitCost({ merchantId, productId, unitCostRm, effectiveAt }) {
+    const existing = this.#productProfiles.get(productId);
+    if (existing && existing.merchantId !== merchantId) {
+      throw new Error("Product belongs to a different merchant");
+    }
+    if (!existing) {
+      this.#productProfiles.set(productId, {
+        merchantId,
+        productId,
+        baselineUnitCogsRm: unitCostRm,
+        targetGrossMarginPct: "40.00",
+        snapshots: [],
+      });
+    }
+    this.saveProductProfile({
+      merchantId,
+      productId,
+      currentUnitCogsRm: unitCostRm,
+      components: [],
+    }, { effectiveAt });
+  }
+
   saveProductProfile(
     profile,
     { effectiveAt, changedComponentIds = [] } = {},

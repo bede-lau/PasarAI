@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 
+import { createOpenAiVoiceTranscriber } from "./providers/openai-voice-transcriber.js";
 import { createTelegramBotClient } from "./providers/telegram-bot-client.js";
 import { PayloadTooLargeError, requestBody } from "./server.js";
 import { createTelegramDemo } from "./telegram-demo.js";
@@ -59,19 +60,33 @@ export async function startTelegramDemo({
   const secretToken = environment.TELEGRAM_WEBHOOK_SECRET;
   const url = configuredWebhookUrl(environment);
   const allowedChatId = environment.TELEGRAM_ALLOWED_CHAT_ID;
+  const apiKey = environment.OPENAI_API_KEY?.trim();
+  const unitCostRm = environment.PASARAI_TELEGRAM_UNIT_COST_RM?.trim() || undefined;
+  const unitCostValid = unitCostRm === undefined || /^(?:0|[1-9]\d{0,3})(?:\.\d{1,2})?$/u.test(unitCostRm);
+  const transcriber = createOpenAiVoiceTranscriber({
+    apiKey,
+    model: environment.PASARAI_OPENAI_TRANSCRIPTION_MODEL?.trim() || undefined,
+    fetchImpl,
+  });
   const configured = token && /^\d{5,19}:[A-Za-z0-9_-]{20,}$/u.test(token)
     && /^[A-Za-z0-9_-]{24,256}$/u.test(secretToken ?? "")
     && (!allowedChatId || /^[1-9]\d{0,15}$/u.test(allowedChatId))
-    && url;
+    && unitCostValid && url;
   const client = configured ? createTelegramBotClient({
     botToken: token,
     fetchImpl,
     timeoutMs: 5_000,
+    maximumDownloadBytes: 2 * 1024 * 1024,
   }) : null;
   const demo = client ? createTelegramDemo({
     webhookSecret: secretToken,
     telegramClient: client,
     allowedChatId,
+    transcriber,
+    apiKey,
+    routingModel: environment.PASARAI_OPENAI_ROUTING_MODEL?.trim() || undefined,
+    unitCostRm,
+    fetchImpl,
   }) : null;
   let readiness = { telegram: !token ? "awaiting_token"
     : configured ? "registering" : "invalid_configuration" };
@@ -80,7 +95,11 @@ export async function startTelegramDemo({
     { headersTimeout: 10_000, requestTimeout: 15_000 },
     async (request, response) => {
       if (request.method === "GET" && request.url === "/healthz") {
-        return json(response, 200, { status: "ok", ...readiness });
+        return json(response, 200, {
+          status: "ok",
+          ...readiness,
+          voice: configured && transcriber ? "configured" : "unavailable",
+        });
       }
       try {
         if (request.method !== "POST" || request.url !== webhookPath) {
@@ -123,7 +142,7 @@ export async function startTelegramDemo({
         readiness = { telegram: "registration_failed" };
       }
     }
-    log(`PasarAI Telegram demo: ${readiness.telegram}`);
+    log(`PasarAI Telegram: ${readiness.telegram}`);
     return readiness;
   })();
   return { server, registration };
@@ -133,7 +152,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     await startTelegramDemo();
   } catch {
-    console.error("PasarAI Telegram demo could not start");
+    console.error("PasarAI Telegram could not start");
     process.exitCode = 1;
   }
 }

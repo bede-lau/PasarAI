@@ -60,7 +60,7 @@ export function isTelegramConfirmationCommand(text) {
     .trim()
     .toLowerCase()
     .replace(/[‐‑‒–—]/gu, "-");
-  return /^(?:(?:yeah|yep|yes|ya|ok|okay|uh|um|erm|hmm|saya|i)[\s,.-]+)*(?:confirm(?:ed)?|sahkan|sah|sakan|s[-\s]+sakan|betul|确认|是|对)(?:[\s,.-]+(?:ya|yes|ok|okay))?[.!?。！]?$/iu
+  return /^(?:(?:yeah|yep|yes|ya|ok|okay|uh|um|erm|hmm|saya|i)[\s,.-]+)*(?:confirm(?:ed)?|sahkan|sah|sakan|s[-\s]+sakan|betul|确认|確認|是|对|對)(?:[\s,.-]+(?:ya|yes|ok|okay))?[.!?。！]?$/iu
     .test(command);
 }
 
@@ -480,6 +480,19 @@ function dailySummaryReplyLines(summary, language, context = {}) {
   });
   if (focused) return focused;
   const incomplete = summary.data_completeness?.state === "partial";
+  if (incomplete) {
+    const revenue = dailyMetricReplyLines(summary, {
+      ...context, language, productId: context.product_id,
+      isToday: context.is_today === true, requestedMetric: "revenue",
+    });
+    if (summary.data_completeness.missing_inputs.includes("sales")) return revenue;
+    const missing = {
+      en: "Product costs and gross profit are unavailable until the cost records are complete.",
+      ms: "Kos produk dan untung kasar belum tersedia sehingga rekod kos dilengkapkan.",
+      zh: "成本资料齐全后才能计算产品成本和毛利。",
+    };
+    return [...revenue, missing[language] ?? missing.en];
+  }
   const drivers = (summary.top_cost_drivers ?? []).slice(0, 3);
   const dateText = readableDate(summary.date, language);
 
@@ -678,6 +691,20 @@ function trendReplyLines(trend, language) {
 
 function simulationReplyLines(simulation, language) {
   if (!simulation) return [];
+  if (simulation.cost_profile_missing) {
+    const replies = {
+      en: `At that price and quantity, projected revenue is RM${simulation.revenue_rm}. Add a unit cost to estimate gross profit.`,
+      ms: `Pada harga dan kuantiti itu, anggaran hasil ialah RM${simulation.revenue_rm}. Kos seunit diperlukan untuk menganggarkan untung kasar.`,
+      zh: `按这个价格和数量，预计营业额是 RM${simulation.revenue_rm}。需要单位成本才能估算毛利。`,
+    };
+    return [replies[language] ?? replies.en];
+  }
+  const cost = simulation.configured_unit_cost_rm;
+  const assumptions = cost === undefined ? {} : {
+    en: `Uses the configured cost of RM${cost} per item. No sales were recorded.`,
+    ms: `Menggunakan kos ditetapkan sebanyak RM${cost} seunit. Tiada jualan direkodkan.`,
+    zh: `采用设定的单位成本 RM${cost}。本次模拟未记录销售。`,
+  };
   const incremental = simulation.incremental_gross_profit_vs_today_rm;
   const numericIncrement = Number(incremental);
   const hasIncrement = Number.isFinite(numericIncrement);
@@ -700,7 +727,7 @@ function simulationReplyLines(simulation, language) {
                 : "Untung kasar sama seperti senario semasa.",
           ]
         : []),
-      "Saya tidak mengubah sebarang rekod. Andaian: permintaan kekal sama.",
+      assumptions.ms ?? "Saya tidak mengubah sebarang rekod. Andaian: permintaan kekal sama.",
     ];
   }
 
@@ -718,7 +745,7 @@ function simulationReplyLines(simulation, language) {
                 : "毛利与目前方案相同。",
           ]
         : []),
-      "我没有更改任何记录。假设销量保持不变。",
+      assumptions.zh ?? "我没有更改任何记录。假设销量保持不变。",
     ];
   }
 
@@ -736,7 +763,7 @@ function simulationReplyLines(simulation, language) {
               : "Gross profit is unchanged from the current scenario.",
         ]
       : []),
-    "I haven't changed any saved records. This assumes demand stays the same.",
+    assumptions.en ?? "I haven't changed any saved records. This assumes demand stays the same.",
   ];
 }
 
@@ -745,6 +772,7 @@ const DATABASE_MUTATION_ENDPOINTS = new Set([
   "costs.create",
   "cost-changes.create",
   "corrections.create",
+  "product-unit-cost.set",
 ]);
 
 function pendingMutationClarificationFields(operations = []) {
@@ -913,6 +941,17 @@ function inclusiveCalendarDates(from, to, maximumDays = 31) {
 
 function operationConfirmationDetails(operation, language = "en") {
   const payload = operation.payload ?? {};
+
+  if (operation.endpoint_id === "product-unit-cost.set") {
+    const product = productReplyName(payload.product_id);
+    const cost = `RM${Number(payload.unit_cost_rm).toFixed(2)}`;
+    const details = {
+      en: `Set the cost of ${product} to ${cost} per pack`,
+      ms: `Tetapkan kos ${product} kepada ${cost} sebungkus`,
+      zh: `将 ${product} 的成本设为每份 ${cost}`,
+    };
+    return [details[language] ?? details.en];
+  }
 
   if (operation.endpoint_id === "sales.create") {
     return (payload.lines ?? []).map((line) => {
@@ -1697,6 +1736,7 @@ export function createTelegramIngestion({
     source,
     evidenceUri,
     occurredAt,
+    incomingOccurredAt = occurredAt,
     operations,
   }) {
     const applied = [];
@@ -1756,8 +1796,8 @@ export function createTelegramIngestion({
           is_today:
             operationPayload.date
             === operationBusinessDate(
-              { payload: { occurred_at: occurredAt } },
-              occurredAt,
+              { payload: { occurred_at: incomingOccurredAt } },
+              incomingOccurredAt,
               timeZone,
             ),
           summary: await service.getDailySummary({
@@ -1891,6 +1931,9 @@ export function createTelegramIngestion({
           result = await service.recordCostChange(payload, { idempotencyKey });
         } else if (operation.endpoint_id === "corrections.create") {
           result = await service.recordCorrection(payload, { idempotencyKey });
+        } else if (operation.endpoint_id === "product-unit-cost.set"
+          && typeof service.recordProductUnitCost === "function") {
+          result = await service.recordProductUnitCost(payload, { idempotencyKey });
         } else {
           result = {
             state: "rejected",
@@ -1929,6 +1972,7 @@ export function createTelegramIngestion({
     sourceLanguage,
     evidenceUri,
     occurredAt,
+    incomingOccurredAt = occurredAt,
   }) {
     if (!messageInterpreter) return null;
     const conversationKey = `telegram:${chatId}`;
@@ -1943,7 +1987,7 @@ export function createTelegramIngestion({
     const normalizedCommand = text.trim().toLowerCase();
     const isConfirm = isTelegramConfirmationCommand(text);
     const isCancel =
-      /^(?:cancel|no|batal|tidak|\u53d6\u6d88|\u4e0d\u8981)[.!]?$/iu
+      /^(?:cancel|no|batal|tidak|取消|不要)[.!?。！]?$/iu
         .test(normalizedCommand);
     const pendingConfirmation =
       typeof eventStore.getPendingConfirmation === "function"
@@ -2118,7 +2162,7 @@ export function createTelegramIngestion({
       };
     }
 
-    if (statedTelegramDateIsInvalid({ text, defaultBusinessDate })) {
+    if (statedTelegramDateIsInvalid({ text, defaultBusinessDate, occurredAt, timeZone })) {
       const language = trustedVoiceLanguage({ source, sourceLanguage })
         ?.replyLanguage
         ?? detectReplyLanguage(text, sourceLanguage);
@@ -2301,6 +2345,7 @@ export function createTelegramIngestion({
       source,
       evidenceUri,
       occurredAt,
+      incomingOccurredAt,
       operations,
     });
   }
@@ -2454,6 +2499,7 @@ export function createTelegramIngestion({
           source: "telegram_text",
           sourceLanguage: null,
           evidenceUri: evidence.uri,
+          ...(defaultBusinessDate === null ? { incomingOccurredAt } : {}),
           occurredAt: resolveTelegramOccurredAt({
             text,
             occurredAt: incomingOccurredAt,
@@ -2529,7 +2575,7 @@ export function createTelegramIngestion({
           });
         } catch (error) {
           const providerError = {
-            provider: "elevenlabs",
+            provider: transcriber.provider ?? "elevenlabs",
             ...(Number.isInteger(error?.status)
               ? { http_status: error.status }
               : {}),
@@ -2543,7 +2589,6 @@ export function createTelegramIngestion({
           console.error("Telegram voice transcription failed", {
             update_id: updateId,
             ...providerError,
-            error: error?.message ?? "Unknown transcription failure",
           });
           const providerResult = {
             state: "review_required",
@@ -2564,7 +2609,7 @@ export function createTelegramIngestion({
               : { reply_delivery: replyDelivery }),
           }));
           return {
-            status: 202,
+            status: replyDelivery === "failed" ? 503 : 202,
             body: {
               state: "review_required",
               kind: "voice",
@@ -2588,6 +2633,7 @@ export function createTelegramIngestion({
           source: "telegram_voice",
           sourceLanguage: transcript.languageCode ?? null,
           evidenceUri: voiceEvidence.uri,
+          ...(defaultBusinessDate === null ? { incomingOccurredAt } : {}),
           occurredAt: resolveTelegramOccurredAt({
             text: transcript.text,
             occurredAt: incomingOccurredAt,
@@ -2612,11 +2658,12 @@ export function createTelegramIngestion({
         await eventStore.updateEvent(
           updateId,
           businessResult?.reason === "interpretation_provider_unavailable"
+            || replyDelivery === "failed"
             ? retryableChanges(changes)
             : completedChanges(changes),
         );
         return {
-          status: 202,
+          status: replyDelivery === "failed" ? 503 : 202,
           body: {
             state: businessResult?.state ?? "accepted",
             kind: "voice",

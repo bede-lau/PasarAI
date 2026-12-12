@@ -199,8 +199,11 @@ function explicitDate(text, fallbackYear) {
 export function statedTelegramDateIsInvalid({
   text,
   defaultBusinessDate = DEFAULT_TELEGRAM_BUSINESS_DATE,
+  occurredAt,
+  timeZone = DEFAULT_TELEGRAM_TIME_ZONE,
 }) {
-  const fallbackYear = Number(String(defaultBusinessDate).slice(0, 4));
+  const fallbackDate = defaultBusinessDate ?? dateInTimeZone(occurredAt, timeZone);
+  const fallbackYear = Number(String(fallbackDate).slice(0, 4));
   const result = statedDate(text, fallbackYear);
   return result.stated && result.date === null;
 }
@@ -221,6 +224,9 @@ export function resolveTelegramBusinessDate({
     Number(fallbackDate.slice(0, 4)),
   );
   if (statedDate) return statedDate;
+  if (/\b(?:day before yesterday|kelmarin)\b|前天/iu.test(text)) {
+    return shiftCalendarDate(fallbackDate, -2);
+  }
   if (
     /\b(?:yesterday|semalam)\b|(?:昨天)/iu.test(text)
   ) {
